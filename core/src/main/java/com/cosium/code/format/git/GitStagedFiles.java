@@ -53,14 +53,16 @@ public class GitStagedFiles {
 
   public static GitStagedFiles read(Log log, Repository repository, Predicate<Path> fileFilter)
       throws GitAPIException {
-    Status gitStatus = new Git(repository).status().call();
-    Path workTree = repository.getWorkTree().toPath();
-    Set<String> filePaths =
-        Stream.concat(gitStatus.getChanged().stream(), gitStatus.getAdded().stream())
-            .filter(relativePath -> fileFilter.test(workTree.resolve(relativePath)))
-            .collect(Collectors.toSet());
-    log.debug("Staged files: " + filePaths);
-    return new GitStagedFiles(log, repository, filePaths);
+	  try(Git git = new Git(repository)) {
+	    Status gitStatus = git.status().call();
+	    Path workTree = repository.getWorkTree().toPath();
+	    Set<String> filePaths =
+	        Stream.concat(gitStatus.getChanged().stream(), gitStatus.getAdded().stream())
+	            .filter(relativePath -> fileFilter.test(workTree.resolve(relativePath)))
+	            .collect(Collectors.toSet());
+	    log.debug("Staged files: " + filePaths);
+	    return new GitStagedFiles(log, repository, filePaths);
+	  }
   }
 
   public void format(CodeFormatters formatters) throws IOException {
@@ -85,8 +87,8 @@ public class GitStagedFiles {
 
       try (Repository autoCRLFRepository =
               new AutoCRLFRepository(git.getRepository().getDirectory(), eolStreamType);
-          OutputStream diffOutput = temporaryDiffFile.newOutputStream()) {
-        new Git(autoCRLFRepository)
+          OutputStream diffOutput = temporaryDiffFile.newOutputStream(); Git diffGit = new Git(autoCRLFRepository)) {
+    	  diffGit
             .diff()
             .setOutputStream(diffOutput)
             .setOldTree(treeIterator(repository.readDirCache()))
@@ -101,6 +103,8 @@ public class GitStagedFiles {
       index.commit();
     } catch (GitAPIException e) {
       throw new MavenGitCodeFormatException(e);
+    } finally {
+    	git.close();
     }
   }
 

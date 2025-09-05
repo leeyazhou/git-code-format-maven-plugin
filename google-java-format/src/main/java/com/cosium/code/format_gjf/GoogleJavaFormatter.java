@@ -10,6 +10,8 @@ import com.google.googlejavaformat.java.Formatter;
 import com.google.googlejavaformat.java.FormatterException;
 import com.google.googlejavaformat.java.ImportOrderer;
 import com.google.googlejavaformat.java.RemoveUnusedImports;
+import com.google.googlejavaformat.java.JavaFormatterOptions.Style;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -86,7 +88,7 @@ class GoogleJavaFormatter implements CodeFormatter {
       formattedContent = RemoveUnusedImports.removeUnusedImports(formattedContent);
     }
     if (!options.isSkipSortingImports()) {
-      formattedContent = ImportOrderer.reorderImports(formattedContent);
+      formattedContent = ImportOrderer.reorderImports(formattedContent, Style.GOOGLE);
     }
     return formattedContent;
   }

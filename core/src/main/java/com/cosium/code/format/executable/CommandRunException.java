@@ -7,6 +7,7 @@ import org.apache.commons.lang3.StringUtils;
  */
 public class CommandRunException extends RuntimeException {
 
+  private static final long serialVersionUID = 1L;
   private final int exitCode;
 
   public CommandRunException(int exitCode, String output, String... command) {

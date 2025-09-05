@@ -5,6 +5,8 @@ package com.cosium.code.format;
  */
 public class MavenGitCodeFormatException extends RuntimeException {
 
+  private static final long serialVersionUID = 1L;
+
   public MavenGitCodeFormatException(Throwable cause) {
     super(cause);
   }

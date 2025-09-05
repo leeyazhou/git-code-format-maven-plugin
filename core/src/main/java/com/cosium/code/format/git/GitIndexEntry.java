@@ -132,32 +132,33 @@ class GitIndexEntry {
     }
 
     private LineRanges computeLineRanges(DirCacheEntry dirCacheEntry) {
-      Git git = new Git(repository);
-      boolean partiallyStaged;
-      try {
-        partiallyStaged =
-            !git.status().addPath(dirCacheEntry.getPathString()).call().getModified().isEmpty();
-      } catch (GitAPIException e) {
-        throw new MavenGitCodeFormatException(e);
-      }
-
-      if (!partiallyStaged) {
-        return LineRanges.all();
-      }
-
-      try {
-        return git
-            .diff()
-            .setPathFilter(PathFilter.create(dirCacheEntry.getPathString()))
-            .setCached(true)
-            .call()
-            .stream()
-            .map(this::computeLineRanges)
-            .reduce(LineRanges::concat)
-            .orElse(LineRanges.all());
-
-      } catch (GitAPIException e) {
-        throw new MavenGitCodeFormatException(e);
+      try(Git git = new Git(repository)){
+	      boolean partiallyStaged;
+	      try {
+	        partiallyStaged =
+	            !git.status().addPath(dirCacheEntry.getPathString()).call().getModified().isEmpty();
+	      } catch (GitAPIException e) {
+	        throw new MavenGitCodeFormatException(e);
+	      }
+	
+	      if (!partiallyStaged) {
+	        return LineRanges.all();
+	      }
+	
+	      try {
+	        return git
+	            .diff()
+	            .setPathFilter(PathFilter.create(dirCacheEntry.getPathString()))
+	            .setCached(true)
+	            .call()
+	            .stream()
+	            .map(this::computeLineRanges)
+	            .reduce(LineRanges::concat)
+	            .orElse(LineRanges.all());
+	
+	      } catch (GitAPIException e) {
+	        throw new MavenGitCodeFormatException(e);
+		  }
       }
     }
 
@@ -174,7 +175,9 @@ class GitIndexEntry {
             .orElse(LineRanges.all());
       } catch (IOException e) {
         throw new MavenGitCodeFormatException(e);
-      }
+      } finally {
+		diffFormatter.close();
+	  }
     }
 
     private LineRanges computeLineRanges(HunkHeader hunkHeader) {
